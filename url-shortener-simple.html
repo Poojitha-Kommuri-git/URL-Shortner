@@ -1,0 +1,585 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>URL Shortener - No Server Required</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Oxygen, Ubuntu, Cantarell, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            padding: 20px;
+        }
+
+        .container {
+            max-width: 800px;
+            margin: 0 auto;
+        }
+
+        header {
+            text-align: center;
+            color: white;
+            margin-bottom: 40px;
+            padding-top: 40px;
+        }
+
+        header h1 {
+            font-size: 3rem;
+            margin-bottom: 10px;
+            text-shadow: 2px 2px 4px rgba(0,0,0,0.1);
+        }
+
+        header p {
+            font-size: 1.2rem;
+            opacity: 0.9;
+        }
+
+        .info-badge {
+            display: inline-block;
+            background: rgba(255, 255, 255, 0.2);
+            padding: 8px 16px;
+            border-radius: 20px;
+            margin-top: 10px;
+            font-size: 0.9rem;
+        }
+
+        .card {
+            background: white;
+            border-radius: 16px;
+            padding: 30px;
+            box-shadow: 0 10px 40px rgba(0,0,0,0.1);
+            margin-bottom: 30px;
+        }
+
+        .input-group {
+            display: flex;
+            gap: 10px;
+        }
+
+        #urlInput {
+            flex: 1;
+            padding: 15px 20px;
+            border: 2px solid #e0e0e0;
+            border-radius: 10px;
+            font-size: 16px;
+            transition: all 0.3s ease;
+        }
+
+        #urlInput:focus {
+            outline: none;
+            border-color: #667eea;
+            box-shadow: 0 0 0 3px rgba(102, 126, 234, 0.1);
+        }
+
+        button {
+            padding: 15px 35px;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            border: none;
+            border-radius: 10px;
+            font-size: 16px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: transform 0.2s ease, box-shadow 0.2s ease;
+        }
+
+        button:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 5px 20px rgba(102, 126, 234, 0.4);
+        }
+
+        button:active {
+            transform: translateY(0);
+        }
+
+        .result {
+            margin-top: 25px;
+            padding-top: 25px;
+            border-top: 2px solid #f0f0f0;
+        }
+
+        .result.hidden {
+            display: none;
+        }
+
+        .success-message {
+            color: #10b981;
+            font-weight: 600;
+            margin-bottom: 15px;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .icon {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            width: 24px;
+            height: 24px;
+            background: #10b981;
+            color: white;
+            border-radius: 50%;
+            font-size: 14px;
+        }
+
+        .short-url-container {
+            display: flex;
+            gap: 10px;
+        }
+
+        .short-url-display {
+            flex: 1;
+            padding: 12px 15px;
+            border: 2px solid #10b981;
+            border-radius: 8px;
+            font-size: 16px;
+            background: #f0fdf4;
+            color: #166534;
+            font-weight: 500;
+            cursor: pointer;
+            transition: all 0.2s ease;
+        }
+
+        .short-url-display:hover {
+            background: #dcfce7;
+        }
+
+        .copy-btn {
+            padding: 12px 25px;
+            background: #10b981;
+            color: white;
+            border: none;
+            border-radius: 8px;
+            cursor: pointer;
+            font-weight: 600;
+            transition: background 0.2s ease;
+        }
+
+        .copy-btn:hover {
+            background: #059669;
+        }
+
+        .copy-btn.copied {
+            background: #6366f1;
+        }
+
+        .urls-list h2 {
+            margin-bottom: 20px;
+            color: #1f2937;
+            font-size: 1.5rem;
+        }
+
+        #urlsList {
+            display: flex;
+            flex-direction: column;
+            gap: 15px;
+            max-height: 500px;
+            overflow-y: auto;
+        }
+
+        .url-item {
+            padding: 15px;
+            background: #f9fafb;
+            border-radius: 10px;
+            border-left: 4px solid #667eea;
+            transition: transform 0.2s ease;
+        }
+
+        .url-item:hover {
+            transform: translateX(5px);
+        }
+
+        .url-item-short {
+            color: #667eea;
+            font-weight: 600;
+            margin-bottom: 5px;
+            word-break: break-all;
+            cursor: pointer;
+        }
+
+        .url-item-short:hover {
+            text-decoration: underline;
+        }
+
+        .url-item-original {
+            color: #6b7280;
+            font-size: 14px;
+            word-break: break-all;
+            margin-bottom: 10px;
+        }
+
+        .url-item-actions {
+            display: flex;
+            gap: 10px;
+        }
+
+        .btn-small {
+            padding: 6px 12px;
+            border: none;
+            border-radius: 5px;
+            font-size: 12px;
+            cursor: pointer;
+            font-weight: 600;
+            transition: all 0.2s ease;
+        }
+
+        .btn-copy {
+            background: #e0e7ff;
+            color: #4f46e5;
+        }
+
+        .btn-copy:hover {
+            background: #c7d2fe;
+        }
+
+        .btn-visit {
+            background: #dbeafe;
+            color: #1e40af;
+        }
+
+        .btn-visit:hover {
+            background: #bfdbfe;
+        }
+
+        .btn-delete {
+            background: #fee2e2;
+            color: #dc2626;
+        }
+
+        .btn-delete:hover {
+            background: #fecaca;
+        }
+
+        .empty-state {
+            text-align: center;
+            padding: 40px 20px;
+            color: #9ca3af;
+        }
+
+        .stats {
+            display: flex;
+            gap: 20px;
+            margin-bottom: 20px;
+        }
+
+        .stat-box {
+            flex: 1;
+            padding: 15px;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            border-radius: 10px;
+            text-align: center;
+        }
+
+        .stat-number {
+            font-size: 2rem;
+            font-weight: bold;
+            margin-bottom: 5px;
+        }
+
+        .stat-label {
+            font-size: 0.9rem;
+            opacity: 0.9;
+        }
+
+        @media (max-width: 600px) {
+            header h1 {
+                font-size: 2rem;
+            }
+            
+            .input-group {
+                flex-direction: column;
+            }
+            
+            button {
+                width: 100%;
+            }
+            
+            .short-url-container {
+                flex-direction: column;
+            }
+
+            .stats {
+                flex-direction: column;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <header>
+            <h1>🔗 URL Shortener</h1>
+            <p>Shorten your long URLs instantly</p>
+        </header>
+
+        <div class="card">
+            <div class="stats">
+                <div class="stat-box">
+                    <div class="stat-number" id="totalUrls">0</div>
+                    <div class="stat-label">URLs Shortened</div>
+                </div>
+                <div class="stat-box">
+                    <div class="stat-number" id="totalClicks">0</div>
+                    <div class="stat-label">Total Visits</div>
+                </div>
+            </div>
+
+            <form id="urlForm">
+                <div class="input-group">
+                    <input 
+                        type="url" 
+                        id="urlInput" 
+                        placeholder="Enter your long URL here (e.g., https://example.com/very/long/url)..." 
+                        required
+                    >
+                    <button type="submit">Shorten</button>
+                </div>
+            </form>
+
+            <div id="result" class="result hidden">
+                <div class="success-message">
+                    <span class="icon">✓</span> URL shortened successfully!
+                </div>
+                <div class="short-url-container">
+                    <div class="short-url-display" id="shortUrl" onclick="copyShortUrl()"></div>
+                    <button id="copyBtn" class="copy-btn" onclick="copyShortUrl()">Copy</button>
+                </div>
+            </div>
+        </div>
+
+        <div class="card urls-list">
+            <h2>Your Shortened URLs</h2>
+            <div id="urlsList"></div>
+        </div>
+    </div>
+
+    <script>
+        // Storage key for localStorage
+        const STORAGE_KEY = 'urlShortenerData';
+
+        // Load data from localStorage
+        function loadData() {
+            const data = localStorage.getItem(STORAGE_KEY);
+            return data ? JSON.parse(data) : { urls: [], clicks: {} };
+        }
+
+        // Save data to localStorage
+        function saveData(data) {
+            localStorage.setItem(STORAGE_KEY, JSON.stringify(data));
+        }
+
+        // Generate random short code
+        function generateShortCode() {
+            const chars = 'abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789';
+            let code = '';
+            for (let i = 0; i < 6; i++) {
+                code += chars.charAt(Math.floor(Math.random() * chars.length));
+            }
+            return code;
+        }
+
+        // Create short URL
+        function createShortUrl(longUrl) {
+            const data = loadData();
+            
+            // Check if URL already exists
+            const existing = data.urls.find(item => item.longUrl === longUrl);
+            if (existing) {
+                return existing.shortCode;
+            }
+
+            // Generate unique short code
+            let shortCode = generateShortCode();
+            while (data.urls.some(item => item.shortCode === shortCode)) {
+                shortCode = generateShortCode();
+            }
+
+            // Add to storage
+            data.urls.push({
+                shortCode,
+                longUrl,
+                createdAt: new Date().toISOString()
+            });
+            data.clicks[shortCode] = 0;
+            
+            saveData(data);
+            return shortCode;
+        }
+
+        // Handle form submission
+        document.getElementById('urlForm').addEventListener('submit', function(e) {
+            e.preventDefault();
+            
+            const urlInput = document.getElementById('urlInput');
+            const longUrl = urlInput.value.trim();
+            
+            try {
+                // Validate URL
+                new URL(longUrl);
+                
+                // Create short URL
+                const shortCode = createShortUrl(longUrl);
+                const shortUrl = `${window.location.origin}${window.location.pathname}#${shortCode}`;
+                
+                // Display result
+                document.getElementById('shortUrl').textContent = shortUrl;
+                document.getElementById('result').classList.remove('hidden');
+                
+                // Clear input
+                urlInput.value = '';
+                
+                // Refresh list
+                displayUrls();
+                updateStats();
+                
+            } catch (error) {
+                alert('Please enter a valid URL (must start with http:// or https://)');
+            }
+        });
+
+        // Copy short URL to clipboard
+        function copyShortUrl() {
+            const shortUrl = document.getElementById('shortUrl').textContent;
+            navigator.clipboard.writeText(shortUrl).then(() => {
+                const copyBtn = document.getElementById('copyBtn');
+                copyBtn.textContent = 'Copied!';
+                copyBtn.classList.add('copied');
+                
+                setTimeout(() => {
+                    copyBtn.textContent = 'Copy';
+                    copyBtn.classList.remove('copied');
+                }, 2000);
+            });
+        }
+
+        // Copy URL from list
+        function copyUrl(shortCode) {
+            const shortUrl = `${window.location.origin}${window.location.pathname}#${shortCode}`;
+            navigator.clipboard.writeText(shortUrl).then(() => {
+                alert('URL copied to clipboard!');
+            });
+        }
+
+        // Visit URL
+        function visitUrl(shortCode) {
+            const data = loadData();
+            const item = data.urls.find(u => u.shortCode === shortCode);
+            
+            if (item) {
+                // Increment click count
+                data.clicks[shortCode] = (data.clicks[shortCode] || 0) + 1;
+                saveData(data);
+                updateStats();
+                
+                // Open URL
+                window.open(item.longUrl, '_blank');
+            }
+        }
+
+        // Delete URL
+        function deleteUrl(shortCode) {
+            if (!confirm('Are you sure you want to delete this URL?')) {
+                return;
+            }
+            
+            const data = loadData();
+            data.urls = data.urls.filter(item => item.shortCode !== shortCode);
+            delete data.clicks[shortCode];
+            
+            saveData(data);
+            displayUrls();
+            updateStats();
+        }
+
+        // Display all URLs
+        function displayUrls() {
+            const data = loadData();
+            const urlsList = document.getElementById('urlsList');
+            
+            if (data.urls.length === 0) {
+                urlsList.innerHTML = '<div class="empty-state">No URLs shortened yet. Create your first one above!</div>';
+                return;
+            }
+            
+            // Sort by creation date (newest first)
+            const sortedUrls = [...data.urls].sort((a, b) => 
+                new Date(b.createdAt) - new Date(a.createdAt)
+            );
+            
+            urlsList.innerHTML = sortedUrls.map(item => {
+                const shortUrl = `${window.location.origin}${window.location.pathname}#${item.shortCode}`;
+                const clicks = data.clicks[item.shortCode] || 0;
+                const date = new Date(item.createdAt).toLocaleDateString();
+                
+                return `
+                    <div class="url-item">
+                        <div class="url-item-short" onclick="copyUrl('${item.shortCode}')" title="Click to copy">
+                            ${shortUrl} ${clicks > 0 ? `(${clicks} visit${clicks > 1 ? 's' : ''})` : ''}
+                        </div>
+                        <div class="url-item-original">${escapeHtml(item.longUrl)}</div>
+                        <div style="font-size: 11px; color: #9ca3af; margin-bottom: 10px;">Created: ${date}</div>
+                        <div class="url-item-actions">
+                            <button class="btn-small btn-visit" onclick="visitUrl('${item.shortCode}')">Visit</button>
+                            <button class="btn-small btn-copy" onclick="copyUrl('${item.shortCode}')">Copy</button>
+                            <button class="btn-small btn-delete" onclick="deleteUrl('${item.shortCode}')">Delete</button>
+                        </div>
+                    </div>
+                `;
+            }).join('');
+        }
+
+        // Update statistics
+        function updateStats() {
+            const data = loadData();
+            document.getElementById('totalUrls').textContent = data.urls.length;
+            
+            const totalClicks = Object.values(data.clicks).reduce((sum, count) => sum + count, 0);
+            document.getElementById('totalClicks').textContent = totalClicks;
+        }
+
+        // Escape HTML to prevent XSS
+        function escapeHtml(text) {
+            const div = document.createElement('div');
+            div.textContent = text;
+            return div.innerHTML;
+        }
+
+        // Handle hash navigation (when someone clicks a short URL)
+        function handleHash() {
+            const hash = window.location.hash.substring(1); // Remove #
+            if (hash) {
+                const data = loadData();
+                const item = data.urls.find(u => u.shortCode === hash);
+                
+                if (item) {
+                    // Increment click count
+                    data.clicks[hash] = (data.clicks[hash] || 0) + 1;
+                    saveData(data);
+                    
+                    // Redirect to original URL
+                    window.location.href = item.longUrl;
+                } else {
+                    alert('Short URL not found!');
+                    window.location.hash = '';
+                }
+            }
+        }
+
+        // Initialize
+        window.addEventListener('hashchange', handleHash);
+        window.addEventListener('load', () => {
+            handleHash();
+            displayUrls();
+            updateStats();
+        });
+    </script>
+</body>
+</html>
